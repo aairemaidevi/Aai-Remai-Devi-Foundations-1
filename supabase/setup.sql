@@ -25,8 +25,62 @@ create table if not exists public.donations (
   paid_at timestamptz
 );
 
+alter table public.volunteer_submissions
+  add column if not exists interests text,
+  add column if not exists photo_path text,
+  add column if not exists registration_fee_paise bigint not null default 0,
+  add column if not exists payment_reference text,
+  add column if not exists payment_status text not null default 'paid';
+
+alter table public.volunteer_submissions
+  drop constraint if exists volunteer_submissions_registration_fee_paise_check;
+
+alter table public.volunteer_submissions
+  add constraint volunteer_submissions_registration_fee_paise_check
+  check (registration_fee_paise >= 0);
+
+alter table public.volunteer_submissions
+  drop constraint if exists volunteer_submissions_payment_status_check;
+
+alter table public.volunteer_submissions
+  add constraint volunteer_submissions_payment_status_check
+  check (payment_status in ('pending', 'paid', 'failed', 'refunded'));
+
+alter table public.volunteer_submissions
+  drop constraint if exists volunteer_submissions_interests_length_check;
+
+alter table public.volunteer_submissions
+  add constraint volunteer_submissions_interests_length_check
+  check (interests is null or char_length(interests) <= 1000);
+
+create unique index if not exists volunteer_submissions_payment_reference_key
+  on public.volunteer_submissions (payment_reference)
+  where payment_reference is not null;
+
 alter table public.donations
-  add column if not exists amount_paise bigint;
+  add column if not exists donor_name text,
+  add column if not exists donor_email text,
+  add column if not exists donor_mobile text,
+  add column if not exists cause text,
+  add column if not exists frequency text,
+  add column if not exists amount_paise bigint,
+  add column if not exists currency text default 'INR',
+  add column if not exists volunteer_updates boolean not null default false,
+  add column if not exists payment_provider text,
+  add column if not exists payment_reference text,
+  add column if not exists status text not null default 'pending',
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists paid_at timestamptz;
+
+create unique index if not exists donations_payment_reference_key
+  on public.donations (payment_reference);
+
+alter table public.donations
+  drop constraint if exists donations_donor_mobile_length_check;
+
+alter table public.donations
+  add constraint donations_donor_mobile_length_check
+  check (donor_mobile is null or char_length(donor_mobile) between 7 and 30);
 
 do $$
 begin
@@ -58,6 +112,25 @@ alter table public.donations
 alter table public.donations
   add constraint donations_amount_paise_positive check (amount_paise > 0);
 
+create table if not exists public.payment_qr_config (
+  kind text primary key check (kind in ('donation', 'volunteer')),
+  storage_bucket text not null check (char_length(storage_bucket) between 1 and 100),
+  storage_path text not null check (char_length(storage_path) between 1 and 500),
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.payment_qr_config enable row level security;
+revoke all on table public.payment_qr_config from anon, authenticated;
+grant select on table public.payment_qr_config to anon, authenticated;
+
+drop policy if exists "Public can view active payment QR configuration" on public.payment_qr_config;
+create policy "Public can view active payment QR configuration"
+  on public.payment_qr_config
+  for select
+  to anon, authenticated
+  using (active);
+
 alter table public.volunteer_submissions enable row level security;
 alter table public.donations enable row level security;
 
@@ -81,13 +154,33 @@ create policy "Public can submit pending donations"
   with check (
     status = 'pending'
     and payment_provider is null
-    and payment_reference is null
     and paid_at is null
+  );
+
+drop policy if exists "Public can submit volunteer forms" on public.volunteer_submissions;
+drop policy if exists "Public can submit pending volunteer registrations" on public.volunteer_submissions;
+create policy "Public can submit pending volunteer registrations"
+  on public.volunteer_submissions
+  for insert
+  to anon, authenticated
+  with check (
+    payment_status = 'pending'
+    and registration_fee_paise = 10100
+    and payment_reference is not null
+    and char_length(payment_reference) between 6 and 64
   );
 
 insert into storage.buckets (id, name, public)
 values ('site-images', 'site-images', true)
 on conflict (id) do update set public = excluded.public;
+
+insert into storage.buckets (id, name, public)
+values ('volunteer-photos', 'volunteer-photos', false)
+on conflict (id) do update set public = false;
+
+insert into storage.buckets (id, name, public)
+values ('payment-qr', 'payment-qr', false)
+on conflict (id) do update set public = false;
 
 drop policy if exists "Public can view site images" on storage.objects;
 create policy "Public can view site images"
@@ -95,3 +188,61 @@ create policy "Public can view site images"
   for select
   to anon, authenticated
   using (bucket_id = 'site-images');
+
+drop policy if exists "Public can upload volunteer registration photos" on storage.objects;
+create policy "Public can upload volunteer registration photos"
+  on storage.objects
+  for insert
+  to anon, authenticated
+  with check (
+    bucket_id = 'volunteer-photos'
+    and name like 'registrations/%'
+  );
+
+drop policy if exists "Public can view configured payment QR images" on storage.objects;
+create policy "Public can view configured payment QR images"
+  on storage.objects
+  for select
+  to anon, authenticated
+  using (
+    exists (
+      select 1
+      from public.payment_qr_config q
+      where q.active
+        and q.storage_bucket = bucket_id
+        and q.storage_path = name
+    )
+  );
+
+create or replace function public.get_donation_payment_status(submission_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select d.status
+  from public.donations d
+  where d.id = submission_id
+  limit 1
+$$;
+
+create or replace function public.get_volunteer_payment_status(submission_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select v.payment_status
+  from public.volunteer_submissions v
+  where v.id = submission_id
+  limit 1
+$$;
+
+revoke all on function public.get_donation_payment_status(uuid) from public;
+revoke all on function public.get_volunteer_payment_status(uuid) from public;
+grant execute on function public.get_donation_payment_status(uuid) to anon, authenticated;
+grant execute on function public.get_volunteer_payment_status(uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';

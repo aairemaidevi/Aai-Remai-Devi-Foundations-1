@@ -91,8 +91,11 @@ The volunteer and donation forms insert into `volunteer_submissions` and
 `donations`. Donation amounts are stored as integer paise in `amount_paise`.
 Run [`supabase/setup.sql`](./supabase/setup.sql) in the Supabase SQL Editor if
 those tables or their public insert policies have not yet been created. The
-script migrates existing rupee amounts and preserves old rows. The donation
-form saves a pending donation record; it does not collect payment.
+script can also be rerun to add missing donation columns to an existing
+database, migrates existing rupee amounts, preserves old rows, and requests a
+PostgREST schema-cache refresh. If a form reports a schema mismatch, run the
+script, wait a few seconds, then reload the site. The donation form saves a
+pending donation record; it does not collect payment.
 
 The awards gallery can still display the currently uploaded award photos when
 Vercel has no Supabase variables. Add both variables in Vercel to let the

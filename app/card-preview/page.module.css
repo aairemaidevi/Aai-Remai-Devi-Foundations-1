@@ -1,0 +1,357 @@
+.page {
+  min-height: 100vh;
+  padding: 48px 24px 64px;
+  background:
+    radial-gradient(ellipse at 10% 12%, rgba(232, 135, 30, 0.1), transparent 34%),
+    var(--cream);
+}
+
+.header {
+  max-width: 930px;
+  margin: 0 auto 34px;
+  text-align: center;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 30px;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.eyebrow {
+  color: var(--marigold-deep);
+  font-family: var(--font-utility);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.header h1 {
+  margin-top: 10px;
+  font-size: clamp(30px, 5vw, 46px);
+  letter-spacing: -0.035em;
+}
+
+.intro {
+  max-width: 660px;
+  margin: 14px auto 0;
+  color: #625e57;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.printButton {
+  margin-top: 22px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--navy);
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  min-height: 320px;
+  padding: 22px 24px 18px;
+  border: 1px solid rgba(201, 162, 39, 0.75);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 87% 68%, rgba(232, 135, 30, 0.09), transparent 25%),
+    linear-gradient(135deg, #fffefa, #f8f2e6);
+  box-shadow: 0 20px 50px rgba(15, 27, 61, 0.12);
+  isolation: isolate;
+}
+
+.card::before {
+  position: absolute;
+  z-index: -1;
+  top: -90px;
+  right: -80px;
+  width: 250px;
+  height: 250px;
+  border: 1px solid rgba(201, 162, 39, 0.19);
+  border-radius: 50%;
+  content: "";
+}
+
+.card::after {
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  right: -50px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(201, 162, 39, 0.15);
+  border-radius: 50%;
+  content: "";
+}
+
+.volunteerCard {
+  background:
+    radial-gradient(circle at 12% 90%, rgba(63, 125, 66, 0.09), transparent 28%),
+    linear-gradient(135deg, #fffefa, #f8f2e6);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(15, 27, 61, 0.12);
+}
+
+.brandLogo {
+  display: block;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(201, 162, 39, 0.62);
+  border-radius: 50%;
+  background: #fffefa;
+  object-fit: cover;
+}
+
+.brandName {
+  color: var(--navy);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.brandSubtitle {
+  margin-top: 2px;
+  color: #6a665f;
+  font-size: 10px;
+}
+
+.sampleStamp {
+  margin-left: auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(122, 46, 46, 0.38);
+  border-radius: 5px;
+  color: #7a2e2e;
+  font-family: var(--font-utility);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  transform: rotate(4deg);
+}
+
+.cardBody {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  min-height: 162px;
+  padding: 20px 0 15px;
+}
+
+.cardCopy {
+  min-width: 0;
+}
+
+.cardEyebrow {
+  color: var(--marigold-deep);
+  font-family: var(--font-utility);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.volunteerCard .cardEyebrow {
+  color: var(--leaf-deep);
+}
+
+.cardTitle {
+  margin-top: 6px;
+  font-size: clamp(17px, 2.2vw, 22px);
+  line-height: 1.2;
+}
+
+.thankYou {
+  margin-top: 12px;
+  color: #69655e;
+  font-size: 12px;
+}
+
+.personName {
+  margin-top: 2px;
+  color: var(--navy);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.causeLine {
+  margin-top: 6px;
+  color: #69655e;
+  font-size: 11px;
+}
+
+.portrait {
+  display: grid;
+  flex: 0 0 83px;
+  place-items: center;
+  width: 83px;
+  height: 98px;
+  overflow: hidden;
+  border: 3px solid white;
+  border-radius: 42px 42px 15px 15px;
+  outline: 1px solid rgba(63, 125, 66, 0.42);
+  background: linear-gradient(155deg, #dce8d9, #f3ead8);
+  box-shadow: 0 7px 18px rgba(15, 27, 61, 0.12);
+  color: var(--leaf-deep);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--navy);
+  color: white;
+}
+
+.amountLabel {
+  color: #ffcf83;
+  font-family: var(--font-utility);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.amount {
+  margin-top: 2px;
+  color: white;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.verified {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.verified small {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 9px;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #d6edcf;
+  color: var(--leaf-deep);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.notice {
+  max-width: 800px;
+  margin: 24px auto 0;
+  color: #77736c;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 600px;
+  }
+}
+
+@media (max-width: 520px) {
+  .page {
+    padding: 30px 16px 46px;
+  }
+
+  .card {
+    min-height: 300px;
+    padding: 17px;
+    border-radius: 17px;
+  }
+
+  .cardBody {
+    min-height: 150px;
+    gap: 12px;
+  }
+
+  .brandSubtitle {
+    max-width: 165px;
+    font-size: 9px;
+  }
+
+  .cardTitle {
+    font-size: 17px;
+  }
+
+  .portrait {
+    flex-basis: 70px;
+    width: 70px;
+    height: 88px;
+  }
+}
+
+@media print {
+  .page {
+    padding: 0;
+    background: white;
+  }
+
+  .header,
+  .notice {
+    display: none;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+    width: 100%;
+    max-width: none;
+    gap: 10mm;
+    padding: 10mm;
+  }
+
+  .card {
+    min-height: 70mm;
+    break-inside: avoid;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
