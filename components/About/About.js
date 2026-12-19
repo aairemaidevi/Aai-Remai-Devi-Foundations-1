@@ -15,6 +15,7 @@ const CAUSES = [
 ];
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png"];
+const PAYMENT_QR_PATH = "Payment/WhatsApp Image 2026-11-29 at 16.02.48.jpeg";
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -266,49 +267,8 @@ export default function About() {
       setQrLoading(true);
       setQrError("");
       setQrUrl("");
-
-      if (supportType === "donation") {
-        setQrUrl(getSiteImageUrl("Payment/WhatsApp Image 2026-11-29 at 16.02.48.jpeg"));
-        setQrLoading(false);
-        return;
-      }
-
-      const { data: config, error } = await supabase
-        .from("payment_qr_config")
-        .select("storage_bucket, storage_path")
-        .eq("kind", supportType)
-        .eq("active", true)
-        .maybeSingle();
-
       if (!isCurrent) return;
-      if (error) {
-        if (["PGRST205", "42P01"].includes(error.code)) {
-          setQrError("Payment QR setup is not installed yet. Run supabase/setup.sql in the Supabase SQL Editor, then add an active QR configuration for this payment type.");
-        } else {
-          console.error("Could not load the payment QR configuration:", error);
-          setQrError("The payment QR could not be loaded. Please try again later.");
-        }
-        setQrLoading(false);
-        return;
-      }
-
-      if (!config?.storage_bucket || !config?.storage_path) {
-        setQrError("No active QR is configured for this payment type yet. Add its Supabase bucket and file path to payment_qr_config.");
-        setQrLoading(false);
-        return;
-      }
-
-      const { data: signedImage, error: signedUrlError } = await supabase.storage
-        .from(config.storage_bucket)
-        .createSignedUrl(config.storage_path, 60 * 60);
-
-      if (!isCurrent) return;
-      if (signedUrlError || !signedImage?.signedUrl) {
-        console.error("Could not create a signed URL for the payment QR:", signedUrlError);
-        setQrError("The payment QR could not be loaded. Please try again later.");
-      } else {
-        setQrUrl(signedImage.signedUrl);
-      }
+      setQrUrl(getSiteImageUrl(PAYMENT_QR_PATH));
       setQrLoading(false);
     }
 

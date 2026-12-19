@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "supabase:upload-images": "node scripts/upload-site-images.mjs"
+    "supabase:upload-images": "node scripts/upload-site-images.mjs",
+    "verify:payment-email": "node scripts/verify-payment-email-config.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

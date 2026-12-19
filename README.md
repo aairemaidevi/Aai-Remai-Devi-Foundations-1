@@ -97,6 +97,39 @@ PostgREST schema-cache refresh. If a form reports a schema mismatch, run the
 script, wait a few seconds, then reload the site. The donation form saves a
 pending donation record; it does not collect payment.
 
+When an administrator changes a donation or volunteer payment status to
+`paid`, Supabase sends a secured webhook to the site. The site emails the
+recipient a personalized PDF thank-you card and records the successful send so
+later edits do not send another card. Configure these server-only Vercel
+environment variables before enabling the trigger:
+
+- `GMAIL_USER` and `GMAIL_APP_PASSWORD` for Gmail SMTP
+- `SUPABASE_SERVICE_ROLE_KEY` from **Project Settings → API** (never expose it
+  with a `NEXT_PUBLIC_` prefix)
+- `PAYMENT_CONFIRMATION_WEBHOOK_SECRET`, a long random secret
+
+After deploying the site, run these statements in the Supabase SQL Editor,
+replacing the example URL and secret with the deployed site URL and the exact
+same secret configured in Vercel. Store the secret in Supabase Vault, not in
+the application database:
+
+```sql
+select vault.create_secret(
+  'https://your-deployed-site.example/api/payment-status-webhook',
+  'payment_confirmation_webhook_url'
+);
+
+select vault.create_secret(
+  'replace-with-the-same-long-random-secret-as-vercel',
+  'payment_confirmation_webhook_secret'
+);
+```
+
+Then rerun `supabase/setup.sql` to install the triggers. A payment status
+transition to `paid` is what sends the email; `pending`, `failed`, and
+`refunded` updates do not. Gmail delivery settings and the Supabase service
+role key must be configured for the deployed environment.
+
 The awards gallery can still display the currently uploaded award photos when
 Vercel has no Supabase variables. Add both variables in Vercel to let the
 gallery automatically discover future files added to the `AWARD` folder.

@@ -30,7 +30,11 @@ alter table public.volunteer_submissions
   add column if not exists photo_path text,
   add column if not exists registration_fee_paise bigint not null default 0,
   add column if not exists payment_reference text,
-  add column if not exists payment_status text not null default 'paid';
+  add column if not exists payment_status text not null default 'pending',
+  add column if not exists confirmation_email_sent_at timestamptz;
+
+alter table public.volunteer_submissions
+  alter column payment_status set default 'pending';
 
 alter table public.volunteer_submissions
   drop constraint if exists volunteer_submissions_registration_fee_paise_check;
@@ -70,7 +74,8 @@ alter table public.donations
   add column if not exists payment_reference text,
   add column if not exists status text not null default 'pending',
   add column if not exists created_at timestamptz not null default now(),
-  add column if not exists paid_at timestamptz;
+  add column if not exists paid_at timestamptz,
+  add column if not exists confirmation_email_sent_at timestamptz;
 
 create unique index if not exists donations_payment_reference_key
   on public.donations (payment_reference);
@@ -244,5 +249,77 @@ revoke all on function public.get_donation_payment_status(uuid) from public;
 revoke all on function public.get_volunteer_payment_status(uuid) from public;
 grant execute on function public.get_donation_payment_status(uuid) to anon, authenticated;
 grant execute on function public.get_volunteer_payment_status(uuid) to anon, authenticated;
+
+create extension if not exists pg_net;
+
+create or replace function public.notify_paid_submission()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  old_record jsonb := to_jsonb(old);
+  new_record jsonb := to_jsonb(new);
+  status_column text;
+  endpoint text;
+  webhook_secret text;
+begin
+  status_column := case
+    when tg_table_name = 'volunteer_submissions' then 'payment_status'
+    else 'status'
+  end;
+
+  if old_record ->> status_column is not distinct from new_record ->> status_column
+    or new_record ->> status_column <> 'paid' then
+    return new;
+  end if;
+
+  select decrypted_secret into endpoint
+  from vault.decrypted_secrets
+  where name = 'payment_confirmation_webhook_url'
+  order by created_at desc
+  limit 1;
+
+  select decrypted_secret into webhook_secret
+  from vault.decrypted_secrets
+  where name = 'payment_confirmation_webhook_secret'
+  order by created_at desc
+  limit 1;
+
+  if endpoint is null or webhook_secret is null then
+    raise exception 'Payment confirmation webhook secrets are missing from Supabase Vault.';
+  end if;
+
+  perform net.http_post(
+    url := endpoint,
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || webhook_secret
+    ),
+    body := jsonb_build_object(
+      'table', tg_table_name,
+      'record', new_record,
+      'old_record', old_record
+    )
+  );
+
+  return new;
+end;
+$$;
+
+drop trigger if exists donations_notify_paid_submission on public.donations;
+create trigger donations_notify_paid_submission
+  after update of status on public.donations
+  for each row
+  when (old.status is distinct from new.status and new.status = 'paid')
+  execute function public.notify_paid_submission();
+
+drop trigger if exists volunteer_notify_paid_submission on public.volunteer_submissions;
+create trigger volunteer_notify_paid_submission
+  after update of payment_status on public.volunteer_submissions
+  for each row
+  when (old.payment_status is distinct from new.payment_status and new.payment_status = 'paid')
+  execute function public.notify_paid_submission();
 
 notify pgrst, 'reload schema';
